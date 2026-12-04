@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Glasses Remote</string>
+    <string name="tile_label">Watch on glasses</string>
+    <string name="accessibility_description">Lets Glasses Remote show a cursor on your glasses and tap, scroll and press buttons there while you control it from your phone. It only looks at what is on the glasses screen to find buttons like Back and Full screen, and it does not save or send anything.</string>
+</resources>
