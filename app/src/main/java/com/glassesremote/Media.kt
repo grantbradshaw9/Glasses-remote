@@ -71,6 +71,19 @@ object Media {
         return label
     }
 
+    /** Next or previous video in YouTube's queue (same as the notification's skip buttons). */
+    fun skip(ctx: Context, next: Boolean): String {
+        val c = controller(ctx)
+        if (c == null) {
+            key(ctx, if (next) KeyEvent.KEYCODE_MEDIA_NEXT else KeyEvent.KEYCODE_MEDIA_PREVIOUS)
+        } else if (next) {
+            c.transportControls.skipToNext()
+        } else {
+            c.transportControls.skipToPrevious()
+        }
+        return if (next) "Next video  »»" else "««  Previous video"
+    }
+
     private fun key(ctx: Context, code: Int) {
         val am = ctx.getSystemService(AudioManager::class.java)
         am.dispatchMediaKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, code))

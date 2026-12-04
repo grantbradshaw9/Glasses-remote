@@ -81,7 +81,10 @@ class RemoteActivity : Activity(), RemoteSurface.Listener {
         getSystemService(DisplayManager::class.java).registerDisplayListener(displayListener, mainHandler)
         fadeHint(4000)
         connectGlasses(showGuide = true)
-        mainHandler.postDelayed({ checkYouTube() }, 3000)
+        // Only check and maximize when we just opened YouTube; otherwise leave the window alone.
+        if (intent.getBooleanExtra(Const.EXTRA_LAUNCHED_YOUTUBE, true)) {
+            mainHandler.postDelayed({ checkYouTube() }, 3000)
+        }
     }
 
     override fun onResume() {
@@ -159,6 +162,10 @@ class RemoteActivity : Activity(), RemoteSurface.Listener {
         GlassesService.instance?.scroll(dy)
     }
 
+    override fun onTwoFingerSwipe(direction: Int) {
+        say(Media.skip(this, next = direction == RemoteSurface.RIGHT), 1200)
+    }
+
     override fun onTwoFingerHold() {
         say("Remote closed", 900)
         finish()
@@ -187,8 +194,8 @@ class RemoteActivity : Activity(), RemoteSurface.Listener {
         svc.attach(glassesId)
         if (showGuide) {
             svc.toast(
-                "Tap: play / pause    Swipe ← →: 10 s    Swipe ↑: full screen\n" +
-                    "Hold: cursor    Two-finger tap: back    Two-finger hold: exit",
+                "Tap: play / pause    Swipe ← →: 10 s    Two fingers ← →: prev / next video\n" +
+                    "Swipe ↑: full screen    Hold: cursor    Two-finger tap: back    Two-finger hold: exit",
                 5000
             )
         }

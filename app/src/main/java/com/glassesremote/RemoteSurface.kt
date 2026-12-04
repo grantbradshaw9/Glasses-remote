@@ -23,6 +23,7 @@ class RemoteSurface(ctx: Context, private val listener: Listener) : View(ctx) {
         fun onMove(dx: Float, dy: Float)
         fun onTwoFingerTap()
         fun onTwoFingerScroll(dy: Float)
+        fun onTwoFingerSwipe(direction: Int)
         fun onTwoFingerHold()
     }
 
@@ -52,7 +53,9 @@ class RemoteSurface(ctx: Context, private val listener: Listener) : View(ctx) {
     private var moved = false
     private var longFired = false
     private var handled = false
+    private var twoStartX = 0f
     private var twoStartY = 0f
+    private var lastTwoX = 0f
     private var lastTwoY = 0f
     private var twoMoved = false
     private var twoDownTime = 0L
@@ -95,7 +98,9 @@ class RemoteSurface(ctx: Context, private val listener: Listener) : View(ctx) {
                 mainHandler.removeCallbacks(longPress)
                 mainHandler.removeCallbacks(twoHold)
                 if (e.pointerCount == 2) {
+                    twoStartX = averageX(e)
                     twoStartY = averageY(e)
+                    lastTwoX = twoStartX
                     lastTwoY = twoStartY
                     twoDownTime = e.eventTime
                     mainHandler.postDelayed(twoHold, TWO_FINGER_HOLD_MS)
@@ -114,20 +119,28 @@ class RemoteSurface(ctx: Context, private val listener: Listener) : View(ctx) {
                     lastX = e.x
                     lastY = e.y
                 } else if (maxPointers == 2 && e.pointerCount == 2 && !handled) {
+                    val x = averageX(e)
                     val y = averageY(e)
-                    if (!twoMoved && abs(y - twoStartY) > slop) {
+                    if (!twoMoved && hypot(x - twoStartX, y - twoStartY) > slop) {
                         twoMoved = true
                         mainHandler.removeCallbacks(twoHold)
                     }
                     if (twoMoved && cursorMode) listener.onTwoFingerScroll((y - lastTwoY) / width)
+                    lastTwoX = x
                     lastTwoY = y
                 }
             }
 
             MotionEvent.ACTION_POINTER_UP -> {
                 mainHandler.removeCallbacks(twoHold)
-                if (maxPointers == 2 && !handled && !twoMoved && e.eventTime - twoDownTime < TAP_MS) {
-                    listener.onTwoFingerTap()
+                if (maxPointers == 2 && !handled) {
+                    val dx = lastTwoX - twoStartX
+                    val dy = lastTwoY - twoStartY
+                    if (!twoMoved && e.eventTime - twoDownTime < TAP_MS) {
+                        listener.onTwoFingerTap()
+                    } else if (twoMoved && !cursorMode && abs(dx) > abs(dy) && abs(dx) > swipeMin) {
+                        listener.onTwoFingerSwipe(if (dx > 0) RIGHT else LEFT)
+                    }
                 }
                 // Whatever finger is left shouldn't count as a one-finger gesture.
                 handled = true
@@ -158,6 +171,12 @@ class RemoteSurface(ctx: Context, private val listener: Listener) : View(ctx) {
             }
         }
         return true
+    }
+
+    private fun averageX(e: MotionEvent): Float {
+        var sum = 0f
+        for (i in 0 until e.pointerCount) sum += e.getX(i)
+        return sum / e.pointerCount
     }
 
     private fun averageY(e: MotionEvent): Float {

@@ -23,6 +23,7 @@ Updates install over the old version, and your settings are kept.
 | --- | --- |
 | Tap | Play / pause |
 | Swipe left / right | Back / forward 10 seconds |
+| Two-finger swipe left / right | Previous / next video |
 | Swipe up | Full screen |
 | Hold one finger | Cursor on / off |
 | Cursor on: drag / tap / two-finger drag | Move / click / scroll |

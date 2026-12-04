@@ -216,6 +216,7 @@ class MainActivity : Activity() {
         column.addView(text(
             "Tap — play / pause\n" +
                 "Swipe left / right — back / forward 10 seconds\n" +
+                "Two-finger swipe left / right — previous / next video\n" +
                 "Swipe up — full screen\n" +
                 "Hold one finger — cursor on / off\n" +
                 "   Cursor on: drag to move, tap to click, two fingers to scroll\n" +
@@ -228,6 +229,7 @@ class MainActivity : Activity() {
         column.addView(section("Tips"))
         column.addView(text(
             "• Add the \"Watch on glasses\" tile to Quick Settings for one-tap start.\n" +
+                "• Already playing something on the glasses? Watch leaves it as is and just opens the remote.\n" +
                 "• Before a flight, download videos in YouTube and do one test run in airplane mode.\n" +
                 "• On the glasses, use Follow mode (X button) on planes so the screen doesn't drift.",
             14f, textDim

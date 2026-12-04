@@ -33,28 +33,37 @@ object Watch {
         val launch = activity.packageManager.getLaunchIntentForPackage(Const.YOUTUBE)
             ?: return "The YouTube app isn't installed."
 
-        val prefs = activity.getSharedPreferences(Const.PREFS, Context.MODE_PRIVATE)
-        val wantDownloads = prefs.getBoolean(Const.PREF_DOWNLOADS, true)
-        val onGlasses = ActivityOptions.makeBasic().setLaunchDisplayId(display.displayId).toBundle()
+        // If YouTube is already on the glasses (for example a video is already playing),
+        // leave it exactly as it is and just bring up the remote.
+        val svc = GlassesService.instance
+        val alreadyOnGlasses = svc != null &&
+            svc.attach(display.displayId).let { svc.packageOnGlasses(Const.YOUTUBE) == true }
 
-        var opened = false
-        if (wantDownloads) {
-            val downloads = Intent(Intent.ACTION_VIEW, Uri.parse("https://www.youtube.com/feed/downloads"))
-                .setPackage(Const.YOUTUBE)
-                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            opened = tryStart(activity, downloads, onGlasses)
+        if (!alreadyOnGlasses) {
+            val prefs = activity.getSharedPreferences(Const.PREFS, Context.MODE_PRIVATE)
+            val wantDownloads = prefs.getBoolean(Const.PREF_DOWNLOADS, true)
+            val onGlasses = ActivityOptions.makeBasic().setLaunchDisplayId(display.displayId).toBundle()
+
+            var opened = false
+            if (wantDownloads) {
+                val downloads = Intent(Intent.ACTION_VIEW, Uri.parse("https://www.youtube.com/feed/downloads"))
+                    .setPackage(Const.YOUTUBE)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                opened = tryStart(activity, downloads, onGlasses)
+            }
+            if (!opened) {
+                launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                opened = tryStart(activity, launch, onGlasses)
+            }
+            if (!opened) return "Couldn't open YouTube on the glasses."
         }
-        if (!opened) {
-            launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            opened = tryStart(activity, launch, onGlasses)
-        }
-        if (!opened) return "Couldn't open YouTube on the glasses."
 
         Dnd.enable(activity)
 
         // Start the remote last so it sits on top on the phone screen.
         val remote = Intent(activity, RemoteActivity::class.java)
             .putExtra(Const.EXTRA_DISPLAY, display.displayId)
+            .putExtra(Const.EXTRA_LAUNCHED_YOUTUBE, !alreadyOnGlasses)
         val onPhone = ActivityOptions.makeBasic().setLaunchDisplayId(Display.DEFAULT_DISPLAY).toBundle()
         activity.startActivity(remote, onPhone)
         return null
